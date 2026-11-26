@@ -163,6 +163,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
           pageIndex: widget.pageIndex,
           totalPages: widget.coreInfo.pages.length,
           currentScale: widget.currentScale,
+          pixelRatio: MediaQuery.devicePixelRatioOf(context),
           defaultTextStyle: theme.textTheme.bodyMedium!,
         ),
         isComplex: true,

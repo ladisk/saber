@@ -31,6 +31,7 @@ class CanvasPainter extends CustomPainter {
     required this.totalPages,
     required this.currentScale,
     required this.defaultTextStyle,
+    this.pixelRatio = 1,
   });
 
   final bool invert;
@@ -45,6 +46,11 @@ class CanvasPainter extends CustomPainter {
   final int totalPages;
   final double currentScale;
   final TextStyle defaultTextStyle;
+
+  /// Device pixels per logical pixel. On a high-density screen strokes
+  /// are drawn with more pixels, so the simplified (low quality) strokes
+  /// show at a higher zoom than on a normal screen.
+  final double pixelRatio;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -75,7 +81,8 @@ class CanvasPainter extends CustomPainter {
         showPageIndicator != oldDelegate.showPageIndicator ||
         pageIndex != oldDelegate.pageIndex ||
         totalPages != oldDelegate.totalPages ||
-        currentScale != oldDelegate.currentScale;
+        currentScale != oldDelegate.currentScale ||
+        pixelRatio != oldDelegate.pixelRatio;
   }
 
   void _drawHighlighterStrokes(Canvas canvas, Rect canvasRect) {
@@ -380,7 +387,7 @@ class CanvasPainter extends CustomPainter {
       currentScale >= _zoomThreshold && (strokeSize * currentScale) >= 3;
 
   static const _zoomThreshold = 0.9;
-  Path _selectPath(Stroke stroke) => switch (currentScale) {
+  Path _selectPath(Stroke stroke) => switch (currentScale * pixelRatio) {
     < _zoomThreshold => stroke.lowQualityPath,
     _ => stroke.highQualityPath,
   };
