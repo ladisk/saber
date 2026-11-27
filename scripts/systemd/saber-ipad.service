@@ -1,0 +1,8 @@
+[Unit]
+Description=Re-sign and install Saber on the iPad
+
+[Service]
+Type=oneshot
+Nice=10
+Environment=PATH=%h/.local/bin:%h/.local/share/mise/shims:/usr/local/bin:/usr/bin:/bin
+ExecStart=/data/projects/saber/scripts/ipad-resign.sh

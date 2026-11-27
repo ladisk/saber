@@ -4,18 +4,64 @@ This fork (`ladisk/saber`) adds the features listed in the README. It runs on th
 
 1. GitHub Actions builds an **unsigned** `.ipa` (plus Linux builds) and
    publishes them as a GitHub release.
-2. **SideStore** on the iPad signs it with a free Apple ID and installs it.
-3. **LocalDevVPN** lets SideStore reach the iPad's own install service. It is
-   a loopback VPN: no traffic leaves the iPad.
+2. A script on the Linux laptop signs it with a free Apple ID (plumesign)
+   and installs it over USB (pymobiledevice3). The app ID stays the same,
+   so the update replaces the app in place and notes survive.
 
-Free signatures last **7 days**, so SideStore must refresh the apps weekly.
+Free signatures last **7 days**.
 
-## Weekly: keep the apps alive
+## Weekly: keep the app alive
 
-1. Turn on LocalDevVPN (status bar shows **VPN**).
-2. Open SideStore → *My Apps* → **Refresh All**.
+Plug the iPad into the laptop and unlock it. Nothing else is needed.
+A systemd user timer runs `scripts/ipad-resign.sh` every 15 minutes. When the
+iPad is connected and the last install is 4 days old (or a newer release
+exists), the script downloads the latest release, signs it, installs it and
+shows a desktop notification. If the iPad is not connected and the last
+install is older than 6 days, you get one reminder per day.
 
-If the apps expire, they do not open until refreshed. Notes are not lost.
+- Do it now: `scripts/ipad-resign.sh --force`
+- Log: `journalctl --user -u saber-ipad -n 50`
+- State: `~/.local/state/saber-ipad/` (last install time and tag)
+
+If the app expires, it does not open until it is installed again. Notes are
+not lost.
+
+If the notification says **sign** failed, the Apple ID session has expired:
+
+```sh
+~/.local/opt/plumesign/plumesign-linux-x86_64 account login -u zaletelj.klemen@gmail.com
+```
+
+If it says **install** failed, unlock the iPad and run the script again.
+
+## One-time setup
+
+```sh
+# 1. plumesign: download the Linux x86_64 build from the releases of
+#    github.com/claration/Impactor
+mkdir -p ~/.local/opt/plumesign
+#    save it as ~/.local/opt/plumesign/plumesign-linux-x86_64, then:
+chmod +x ~/.local/opt/plumesign/plumesign-linux-x86_64
+~/.local/opt/plumesign/plumesign-linux-x86_64 account login -u zaletelj.klemen@gmail.com
+
+# 2. install tool and USB daemon
+uv tool install pymobiledevice3
+sudo pacman -S --needed usbmuxd
+
+# 3. timer (from the repo root)
+mkdir -p ~/.config/systemd/user
+cp scripts/systemd/saber-ipad.* ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now saber-ipad.timer
+```
+
+Connect the iPad by USB once, unlock it and tap **Trust**. Developer Mode
+must be on (*Settings → Privacy & Security*), and the Apple ID must be
+trusted under *Settings → General → VPN & Device Management*.
+
+The app ID on the iPad is `com.adilhanney.saber.F3CX636K2V`. Keep it, or the
+install creates a second app instead of replacing the first. Do not use
+plumesign's own install (`device -i`): it fails with "Device ID not found".
 
 ## Shipping a new build
 
@@ -28,14 +74,13 @@ For a change in this fork, or after merging upstream updates (below):
    gh workflow run fork-release.yml -R ladisk/saber
    ```
 
-   It takes about 10–15 minutes. Watch it with
+   It takes about 10-15 minutes. Watch it with
    `gh run list -R ladisk/saber --workflow fork-release.yml`.
    It creates a release named `v<version>-fork.<n>` (e.g. `v1.36.1-fork.2`;
    `<n>` restarts at 1 after an upstream version change) with the iPad
    `.ipa` and Linux `.AppImage` / `.tar.gz` files (x86_64 and arm64).
-3. On the iPad, with LocalDevVPN on: open the release in Safari, download the
-   `.ipa`, then SideStore → *My Apps* → **+** → pick the file.
-   It replaces the installed Saber and keeps notes and settings.
+3. Plug the iPad into the laptop. The timer installs the new release within
+   15 minutes. To do it right away: `scripts/ipad-resign.sh --force`.
 
 The workflow is manual-only on purpose. Pushing a tag would also start the
 upstream release workflows, which fail on this fork (they need the upstream
@@ -75,14 +120,24 @@ build/linux/x64/debug/bundle/saber
   network tests, version check). Only new failures matter.
 - The debug app uses your real Nextcloud account and syncs immediately.
 
-## Troubleshooting on the iPad
+## Fallback: SideStore
+
+SideStore signs on the iPad itself and needs no laptop, but it needs
+LocalDevVPN (a loopback VPN, no traffic leaves the iPad) and a weekly
+**Refresh All**. plumesign's first sign revokes an older certificate, so
+SideStore stops working after the switch. To go back to SideStore, reinstall
+it with iloader as below, then give it its own certificate.
+
+1. Turn on LocalDevVPN (status bar shows **VPN**).
+2. Open SideStore, *My Apps*, **Refresh All**. To install a build: download
+   the `.ipa` in Safari, then *My Apps*, **+**, pick the file.
 
 | Symptom | Fix |
 |---|---|
 | SideStore: "No Wi-Fi or VPN connection" | LocalDevVPN connected and Wi-Fi on; turn off other VPNs and DNS/ad blockers; restart both apps; retry. |
-| An app shows **revoked** | LocalDevVPN on, SideStore → **Refresh All**. |
+| An app shows **revoked** | LocalDevVPN on, SideStore, **Refresh All**. |
 | SideStore does not open at all | Reinstall it from Linux with iloader (below). |
-| Installing fails: "signing certificate … was revoked" | SideStore's own certificate is revoked. See *SideStore must own the certificate* below. |
+| Installing fails: "signing certificate ... was revoked" | See *SideStore must own the certificate* below. |
 
 ### Reinstalling SideStore from Linux (rarely needed)
 
