@@ -13,13 +13,14 @@ Free signatures last **7 days**.
 ## Weekly: keep the app alive
 
 Plug the iPad into the laptop and unlock it. Nothing else is needed.
-A systemd user timer runs `scripts/ipad-resign.sh` every 15 minutes. When the
+A systemd user timer runs `saber-ipad-resign` every 15 minutes. When the
 iPad is connected and the last install is 4 days old (or a newer release
 exists), the script downloads the latest release, signs it, installs it and
 shows a desktop notification. If the iPad is not connected and the last
 install is older than 6 days, you get one reminder per day.
 
-- Do it now: `scripts/ipad-resign.sh --force`
+- Do it now: `saber-ipad-resign --force`
+- Settings: `~/.config/saber-ipad/config` (iPad UDID, app ID, Apple ID, repo)
 - Log: `journalctl --user -u saber-ipad -n 50`
 - State: `~/.local/state/saber-ipad/` (last install time and tag)
 
@@ -29,31 +30,19 @@ not lost.
 If the notification says **sign** failed, the Apple ID session has expired:
 
 ```sh
-~/.local/opt/plumesign/plumesign-linux-x86_64 account login -u zaletelj.klemen@gmail.com
+~/.local/opt/plumesign/plumesign-linux-x86_64 account login -u <apple id>
 ```
 
 If it says **install** failed, unlock the iPad and run the script again.
 
 ## One-time setup
 
-```sh
-# 1. plumesign: download the Linux x86_64 build from the releases of
-#    github.com/claration/Impactor
-mkdir -p ~/.local/opt/plumesign
-#    save it as ~/.local/opt/plumesign/plumesign-linux-x86_64, then:
-chmod +x ~/.local/opt/plumesign/plumesign-linux-x86_64
-~/.local/opt/plumesign/plumesign-linux-x86_64 account login -u zaletelj.klemen@gmail.com
-
-# 2. install tool and USB daemon
-uv tool install pymobiledevice3
-sudo pacman -S --needed usbmuxd
-
-# 3. timer (from the repo root)
-mkdir -p ~/.config/systemd/user
-cp scripts/systemd/saber-ipad.* ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now saber-ipad.timer
-```
+The script, the timer and the setup steps live in the `saber-ipad` skill of
+[`ladisk/ladisk-AI-agents`](https://github.com/ladisk/ladisk-AI-agents)
+(`skills/saber-ipad/`). Copy it with
+`cp -r skills/saber-ipad ~/.claude/skills/` and ask Claude to set up Saber on
+the iPad. It installs plumesign and pymobiledevice3, asks you to run the
+one-time Apple ID login, writes the config and enables the timer.
 
 Connect the iPad by USB once, unlock it and tap **Trust**. Developer Mode
 must be on (*Settings → Privacy & Security*), and the Apple ID must be
@@ -80,7 +69,7 @@ For a change in this fork, or after merging upstream updates (below):
    `<n>` restarts at 1 after an upstream version change) with the iPad
    `.ipa` and Linux `.AppImage` / `.tar.gz` files (x86_64 and arm64).
 3. Plug the iPad into the laptop. The timer installs the new release within
-   15 minutes. To do it right away: `scripts/ipad-resign.sh --force`.
+   15 minutes. To do it right away: `saber-ipad-resign --force`.
 
 The workflow is manual-only on purpose. Pushing a tag would also start the
 upstream release workflows, which fail on this fork (they need the upstream
