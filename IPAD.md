@@ -13,16 +13,16 @@ Free signatures last **7 days**.
 ## Weekly: keep the app alive
 
 Plug the iPad into the laptop and unlock it. Nothing else is needed.
-A systemd user timer runs `saber-ipad-resign` every 15 minutes. When the
+A systemd user timer runs `ipad-sideload` every 15 minutes. When the
 iPad is connected and the last install is 4 days old (or a newer release
 exists), the script downloads the latest release, signs it, installs it and
 shows a desktop notification. If the iPad is not connected and the last
 install is older than 6 days, you get one reminder per day.
 
-- Do it now: `saber-ipad-resign --force`
-- Settings: `~/.config/saber-ipad/config` (iPad UDID, app ID, Apple ID, repo)
-- Log: `journalctl --user -u saber-ipad -n 50`
-- State: `~/.local/state/saber-ipad/` (last install time and tag)
+- Do it now: `ipad-sideload --force saber`
+- Settings: `~/.config/ipad-sideload/config` (iPad UDID, Apple ID) and `apps` (one line per app)
+- Log: `journalctl --user -u ipad-sideload -n 50`
+- State: `~/.local/state/ipad-sideload/` (last install time and tag)
 
 If the app expires, it does not open until it is installed again. Notes are
 not lost.
@@ -37,10 +37,10 @@ If it says **install** failed, unlock the iPad and run the script again.
 
 ## One-time setup
 
-The script, the timer and the setup steps live in the `saber-ipad` skill of
+The script, the timer and the setup steps live in the `ipad-sideload` skill of
 [`ladisk/ladisk-AI-agents`](https://github.com/ladisk/ladisk-AI-agents)
-(`skills/saber-ipad/`). Copy it with
-`cp -r skills/saber-ipad ~/.claude/skills/` and ask Claude to set up Saber on
+(`skills/ipad-sideload/`). Copy it with
+`cp -r skills/ipad-sideload ~/.claude/skills/` and ask Claude to set up Saber on
 the iPad. It installs plumesign and pymobiledevice3, asks you to run the
 one-time Apple ID login, writes the config and enables the timer.
 
@@ -69,7 +69,7 @@ For a change in this fork, or after merging upstream updates (below):
    `<n>` restarts at 1 after an upstream version change) with the iPad
    `.ipa` and Linux `.AppImage` / `.tar.gz` files (x86_64 and arm64).
 3. Plug the iPad into the laptop. The timer installs the new release within
-   15 minutes. To do it right away: `saber-ipad-resign --force`.
+   15 minutes. To do it right away: `ipad-sideload --force saber`.
 
 The workflow is manual-only on purpose. Pushing a tag would also start the
 upstream release workflows, which fail on this fork (they need the upstream
